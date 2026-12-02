@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>2048 — Game Angka</title>
+<meta name="description" content="Main 2048: gabungkan angka yang sama sampai mencapai 2048. Gratis, jalan di browser, tanpa instalasi.">
+<style>
+  :root{
+    --board: min(92vw, 480px);
+    --gap: 12px;
+    --tile: calc((var(--board) - 5 * var(--gap)) / 4);
+    --ink: #776e65;
+    --ink-soft: #8f7a66;
+    --board-bg: #bbada0;
+    --cell-bg: rgba(238, 228, 218, .35);
+    --btn: #8f7a66;
+    --btn-hover: #7c6a58;
+  }
+  *{ box-sizing: border-box; margin: 0; padding: 0; }
+  html{ -webkit-text-size-adjust: 100%; }
+  body{
+    background: #faf8ef;
+    color: var(--ink);
+    font-family: "Helvetica Neue", Arial, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 24px 12px 40px;
+  }
+  .wrap{ width: var(--board); max-width: 100%; }
+
+  header{ display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+  h1{ font-size: 56px; font-weight: 800; line-height: 1; color: var(--ink); letter-spacing: -1px; }
+  .tagline{ font-size: 15px; line-height: 1.35; color: var(--ink-soft); max-width: 220px; text-align: right; }
+
+  .scores{ display: flex; gap: 8px; margin: 18px 0 12px; }
+  .score-box{
+    flex: 1; background: var(--board-bg); border-radius: 6px;
+    padding: 8px 10px 9px; text-align: center; color: #fff;
+  }
+  .score-box .label{ font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: #eee4da; }
+  .score-box .value{ font-size: 22px; font-weight: 800; line-height: 1.15; }
+
+  .controls{ display: flex; gap: 8px; margin-bottom: 14px; }
+  .btn{
+    appearance: none; border: 0; cursor: pointer;
+    background: var(--btn); color: #f9f6f2;
+    font: inherit; font-weight: 700; font-size: 15px;
+    padding: 11px 18px; border-radius: 6px;
+  }
+  .btn:hover{ background: var(--btn-hover); }
+  .btn:disabled{ opacity: .45; cursor: default; }
+  .btn:disabled:hover{ background: var(--btn); }
+  .btn.primary{ background: #6d5b4c; }
+  .btn.primary:hover{ background: #5d4e40; }
+  .controls .spacer{ flex: 1; }
+
+  /* ---- papan ---- */
+  .board-wrap{ position: relative; width: var(--board); height: var(--board); }
+  .board{
+    position: absolute; inset: 0;
+    background: var(--board-bg); border-radius: 8px;
+    padding: var(--gap);
+  }
+  .grid{
+    display: grid; width: 100%; height: 100%;
+    grid-template-columns: repeat(4, 1fr);
+    grid-template-rows: repeat(4, 1fr);
+    gap: var(--gap);
+  }
+  .grid-cell{ background: var(--cell-bg); border-radius: 6px; }
+  .tiles{ position: absolute; inset: var(--gap); }
+  .tile{
+    position: absolute; left: 0; top: 0;
+    width: var(--tile); height: var(--tile);
+    transform: translate(calc(var(--col) * (var(--tile) + var(--gap))), calc(var(--row) * (var(--tile) + var(--gap))));
+    transition: transform 120ms ease-in-out;
+    will-change: transform;
+  }
+  .tile.is-dead{ z-index: 3; }
+  .tile-inner{
+    width: 100%; height: 100%; border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: calc(var(--tile) * .44);
+    background: #eee4da; color: var(--ink);
+  }
+  .tile.is-new .tile-inner{ animation: appear 160ms ease-in-out; }
+  .tile.is-merged .tile-inner{ animation: pop 160ms ease-in-out; }
+  @keyframes appear{ from{ transform: scale(0); } to{ transform: scale(1); } }
+  @keyframes pop{ 0%{ transform: scale(0); } 60%{ transform: scale(1.12); } 100%{ transform: scale(1); } }
+
+  .tile-v4 .tile-inner{ background: #ede0c8; }
+  .tile-v8 .tile-inner{ background: #f2b179; color: #f9f6f2; }
+  .tile-v16 .tile-inner{ background: #f59563; color: #f9f6f2; }
+  .tile-v32 .tile-inner{ background: #f67c5f; color: #f9f6f2; }
+  .tile-v64 .tile-inner{ background: #f65e3b; color: #f9f6f2; }
+  .tile-v128 .tile-inner{ background: #edcf72; color: #f9f6f2; font-size: calc(var(--tile) * .36); }
+  .tile-v256 .tile-inner{ background: #edcc61; color: #f9f6f2; font-size: calc(var(--tile) * .36); }
+  .tile-v512 .tile-inner{ background: #edc850; color: #f9f6f2; font-size: calc(var(--tile) * .36); }
+  .tile-v1024 .tile-inner{ background: #edc53f; color: #f9f6f2; font-size: calc(var(--tile) * .3); }
+  .tile-v2048 .tile-inner{ background: #edc22e; color: #f9f6f2; font-size: calc(var(--tile) * .3); }
+  .tile-v4096 .tile-inner, .tile-v8192 .tile-inner{ background: #3c3a32; color: #f9f6f2; font-size: calc(var(--tile) * .3); }
+
+  /* ---- overlay menang / kalah ---- */
+  .overlay{
+    position: absolute; inset: 0; z-index: 10;
+    background: rgba(238, 228, 218, .72);
+    border-radius: 8px;
+    display: none; flex-direction: column;
+    align-items: center; justify-content: center; gap: 10px;
+    text-align: center; padding: 20px;
+  }
+  .overlay.show{ display: flex; }
+  .overlay h2{ font-size: 44px; font-weight: 800; color: var(--ink); }
+  .overlay p{ font-size: 16px; color: var(--ink-soft); max-width: 300px; line-height: 1.4; }
+  .overlay .row{ display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+
+  /* ---- tombol panah (HP) ---- */
+  .dpad{
+    display: none; margin-top: 16px;
+    grid-template-columns: repeat(3, 60px);
+    grid-template-rows: repeat(2, 60px);
+    gap: 8px; justify-content: center;
+  }
+  .dpad button{
+    appearance: none; border: 0; cursor: pointer;
+    background: var(--board-bg); color: #fff;
+    font-size: 22px; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .dpad button:active{ background: var(--ink-soft); }
+  .dpad .up{ grid-column: 2; grid-row: 1; }
+  .dpad .left{ grid-column: 1; grid-row: 2; }
+  .dpad .down{ grid-column: 2; grid-row: 2; }
+  .dpad .right{ grid-column: 3; grid-row: 2; }
+  @media (pointer: coarse), (max-width: 640px){
+    .dpad{ display: grid; }
+  }
+
+  .howto{ margin-top: 22px; font-size: 15px; line-height: 1.55; color: var(--ink-soft); }
+  .howto strong{ color: var(--ink); }
+  .howto kbd{
+    background: #eee4da; border: 1px solid #d8cbb8; border-bottom-width: 2px;
+    border-radius: 4px; padding: 1px 6px; font: inherit; font-size: 13px; font-weight: 700;
+  }
+  footer{ margin-top: 26px; font-size: 13px; color: #b3a893; text-align: center; }
+  footer a{ color: var(--ink-soft); }
+
+  @media (max-width: 480px){
+    :root{ --gap: 10px; }
+    body{ padding-top: 16px; }
+    h1{ font-size: 44px; }
+    .tagline{ font-size: 13px; max-width: 180px; }
+    .score-box .value{ font-size: 19px; }
+    .overlay h2{ font-size: 34px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>2048</h1>
+    <p class="tagline">Gabungkan angka yang sama, capai <strong>2048</strong>!</p>
+  </header>
+
+  <div class="scores">
+    <div class="score-box"><div class="label">Skor</div><div class="value" id="score">0</div></div>
+    <div class="score-box"><div class="label">Terbaik</div><div class="value" id="best">0</div></div>
+    <div class="score-box"><div class="label">Langkah</div><div class="value" id="moves">0</div></div>
+  </div>
+
+  <div class="controls">
+    <button class="btn primary" id="btn-new" type="button">Permainan baru</button>
+    <span class="spacer"></span>
+    <button class="btn" id="btn-undo" type="button" disabled>Urungkan</button>
+  </div>
+
+  <div class="board-wrap" id="board-wrap">
+    <div class="board">
+      <div class="grid" id="grid" aria-hidden="true"></div>
+      <div class="tiles" id="tiles"></div>
+    </div>
+    <div class="overlay" id="overlay-win" role="dialog" aria-label="Menang">
+      <h2>Menang!</h2>
+      <p>Kamu mencapai <strong>2048</strong>. Skor: <strong id="win-score">0</strong></p>
+      <div class="row">
+        <button class="btn primary" id="btn-continue" type="button">Lanjut main</button>
+        <button class="btn" id="btn-again-win" type="button">Main lagi</button>
+      </div>
+    </div>
+    <div class="overlay" id="overlay-over" role="dialog" aria-label="Game over">
+      <h2>Game Over</h2>
+      <p>Tidak ada langkah lagi. Skor: <strong id="over-score">0</strong> · Terbaik: <strong id="over-best">0</strong></p>
+      <div class="row">
+        <button class="btn primary" id="btn-again-over" type="button">Main lagi</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="dpad" aria-label="Tombol arah">
+    <button class="up" id="dpad-up" type="button" aria-label="Atas">&#9650;</button>
+    <button class="left" id="dpad-left" type="button" aria-label="Kiri">&#9664;</button>
+    <button class="down" id="dpad-down" type="button" aria-label="Bawah">&#9660;</button>
+    <button class="right" id="dpad-right" type="button" aria-label="Kanan">&#9654;</button>
+  </div>
+
+  <div class="howto">
+    <p><strong>Cara main:</strong> geser papan ke satu arah — semua angka bergerak
+    ke arah itu. Dua angka yang sama akan bergabung jadi satu. Tiap gabungan
+    menambah skor. Kalau papan penuh dan tidak ada lagi yang bisa digabung,
+    permainan selesai.</p>
+    <p style="margin-top:8px">Keyboard: <kbd>&larr;</kbd> <kbd>&uarr;</kbd> <kbd>&darr;</kbd> <kbd>&rarr;</kbd>
+    atau <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> &middot; HP: geser layar atau pakai tombol panah di atas.</p>
+  </div>
+
+  <footer>Dibuat oleh Damar &middot; <a href="https://damarff.github.io/">damarff.github.io</a></footer>
+</div>
+
+<script id="game-logic">
+'use strict';
+/* Logika murni 2048 — tanpa DOM, bisa dites di Node. */
+function createGame2048() {
+  const SIZE = 4;
+  let nextId = 1;
+
+  const game = {
+    tiles: [],          // {id, value, row, col, dead, merged, isNew, mergedInto}
+    grid: null,         // 4x4 array berisi tile atau null (hanya tile hidup)
+    score: 0,
+    best: 0,
+    moves: 0,
+    won: false,
+    over: false,
+    keepPlaying: false,
+    undoState: null,    // snapshot sebelum langkah terakhir
+  };
+
+  function emptyGrid() {
+    return Array.from({ length: SIZE }, () => Array(SIZE).fill(null));
+  }
+  function rebuildGrid() {
+    game.grid = emptyGrid();
+    for (const t of game.tiles) {
+      if (!t.dead) game.grid[t.row][t.col] = t;
+    }
+  }
+  function values() {
+    const v = emptyGrid();
+    for (const t of game.tiles) {
+      if (!t.dead) v[t.row][t.col] = t.value;
+    }
+    return v;
+  }
+  function snapshot() {
+    return {
+      values: values(), score: game.score, moves: game.moves,
+      won: game.won, keepPlaying: game.keepPlaying,
+    };
+  }
+  function spawn() {
+    const empty = [];
+    for (let r = 0; r < SIZE; r++)
+      for (let c = 0; c < SIZE; c++)
+        if (!game.grid[r][c]) empty.push([r, c]);
+    if (!empty.length) return false;
+    const [r, c] = empty[Math.floor(Math.random() * empty.length)];
+    const tile = { id: nextId++, value: Math.random() < 0.9 ? 2 : 4, row: r, col: c, isNew: true };
+    game.tiles.push(tile);
+    game.grid[r][c] = tile;
+    return true;
+  }
+  function canMove() {
+    for (let r = 0; r < SIZE; r++)
+      for (let c = 0; c < SIZE; c++) {
+        if (!game.grid[r][c]) return true;
+        const v = game.grid[r][c].value;
+        if (c + 1 < SIZE && game.grid[r][c + 1] && game.grid[r][c + 1].value === v) return true;
+        if (r + 1 < SIZE && game.grid[r + 1][c] && game.grid[r + 1][c].value === v) return true;
+      }
+    return false;
+  }
+
+  const VECTORS = {
+    left: { dr: 0, dc: -1 }, right: { dr: 0, dc: 1 },
+    up: { dr: -1, dc: 0 }, down: { dr: 1, dc: 0 },
+  };
+
+  function move(dir) {
+    const vec = VECTORS[dir];
+    if (!vec || game.over) return false;
+    const prev = snapshot();
+
+    for (const t of game.tiles) {
+      t.merged = false; t.dead = false; t.isNew = false;
+      t.prevRow = t.row; t.prevCol = t.col;
+    }
+
+    let mergedAny = false;
+    // Bangun garis-garis searah gerakan: tiap garis = daftar sel [r,c] terurut.
+    const lines = [];
+    for (let i = 0; i < SIZE; i++) {
+      const line = [];
+      for (let j = 0; j < SIZE; j++) {
+        if (dir === 'left') line.push([i, j]);
+        else if (dir === 'right') line.push([i, SIZE - 1 - j]);
+        else if (dir === 'up') line.push([j, i]);
+        else line.push([SIZE - 1 - j, i]);
+      }
+      lines.push(line);
+    }
+
+    for (const line of lines) {
+      const inLine = line.map(([r, c]) => game.grid[r][c]).filter(Boolean);
+      const placed = [];
+      for (const t of inLine) {
+        const last = placed[placed.length - 1];
+        if (last && last.value === t.value && !last.merged) {
+          last.value *= 2;
+          last.merged = true;
+          game.score += last.value;
+          mergedAny = true;
+          t.row = last.row; t.col = last.col;
+          t.dead = true; t.mergedInto = last;
+        } else {
+          const [r, c] = line[placed.length];
+          t.row = r; t.col = c; t.merged = false;
+          placed.push(t);
+        }
+      }
+    }
+
+    const moved = mergedAny || game.tiles.some(t => t.row !== t.prevRow || t.col !== t.prevCol);
+    if (!moved) {
+      game.undoState = null;
+      return false;
+    }
+    game.undoState = prev;
+    game.moves++;
+    rebuildGrid();
+    return true;
+  }
+
+  function finishMove() {
+    game.tiles = game.tiles.filter(t => !t.dead);
+    rebuildGrid();
+    spawn();
+    if (!game.keepPlaying && game.tiles.some(t => t.value >= 2048)) game.won = true;
+    if (!canMove()) game.over = true;
+  }
+
+  function newGame() {
+    game.tiles = [];
+    game.score = 0; game.moves = 0;
+    game.won = false; game.over = false; game.keepPlaying = false;
+    game.undoState = null;
+    rebuildGrid();
+    spawn(); spawn();
+  }
+
+  function undo() {
+    if (!game.undoState) return false;
+    const s = game.undoState;
+    game.score = s.score; game.moves = s.moves;
+    game.won = s.won; game.keepPlaying = s.keepPlaying;
+    game.over = false;
+    setValues(s.values);
+    game.undoState = null;
+    return true;
+  }
+
+  function setValues(v) {
+    game.tiles = [];
+    for (let r = 0; r < SIZE; r++)
+      for (let c = 0; c < SIZE; c++) {
+        if (v[r] && v[r][c]) {
+          game.tiles.push({ id: nextId++, value: v[r][c], row: r, col: c });
+        }
+      }
+    rebuildGrid();
+  }
+
+  function serialize() {
+    return {
+      values: values(), score: game.score, best: game.best,
+      moves: game.moves, won: game.won, keepPlaying: game.keepPlaying,
+    };
+  }
+  function restore(d) {
+    if (!d || !Array.isArray(d.values) || d.values.length !== SIZE) return false;
+    setValues(d.values);
+    game.score = d.score || 0;
+    game.best = d.best || 0;
+    game.moves = d.moves || 0;
+    game.won = !!d.won;
+    game.keepPlaying = !!d.keepPlaying;
+    game.over = !canMove();
+    game.undoState = null;
+    return true;
+  }
+
+  game.values = values;
+  game.snapshot = snapshot;
+  game.spawn = spawn;
+  game.canMove = canMove;
+  game.move = move;
+  game.finishMove = finishMove;
+  game.newGame = newGame;
+  game.undo = undo;
+  game.setValues = setValues;
+  game.serialize = serialize;
+  game.restore = restore;
+  rebuildGrid();
+  return game;
+}
+if (typeof module !== 'undefined' && module.exports) module.exports = { createGame2048 };
+</script>
+
+<script>
+'use strict';
+/* Lapisan UI — DOM, input, penyimpanan lokal. */
+(function () {
+  const game = createGame2048();
+  const tilesEl = document.getElementById('tiles');
+  const gridEl = document.getElementById('grid');
+  const scoreEl = document.getElementById('score');
+  const bestEl = document.getElementById('best');
+  const movesEl = document.getElementById('moves');
+  const btnUndo = document.getElementById('btn-undo');
+  const overlayWin = document.getElementById('overlay-win');
+  const overlayOver = document.getElementById('overlay-over');
+  const winScoreEl = document.getElementById('win-score');
+  const overScoreEl = document.getElementById('over-score');
+  const overBestEl = document.getElementById('over-best');
+
+  const BEST_KEY = 'game2048-best';
+  const STATE_KEY = 'game2048-state';
+  let animating = false;
+  const tileEls = new Map();
+
+  for (let i = 0; i < 16; i++) {
+    const cell = document.createElement('div');
+    cell.className = 'grid-cell';
+    gridEl.appendChild(cell);
+  }
+
+  function load() {
+    try { game.best = +(localStorage.getItem(BEST_KEY) || 0); } catch (e) { game.best = 0; }
+    let restored = false;
+    try {
+      const raw = localStorage.getItem(STATE_KEY);
+      if (raw) restored = game.restore(JSON.parse(raw));
+    } catch (e) { restored = false; }
+    if (!restored) game.newGame();
+  }
+  function save() {
+    try {
+      localStorage.setItem(BEST_KEY, String(game.best));
+      localStorage.setItem(STATE_KEY, JSON.stringify(game.serialize()));
+    } catch (e) { /* penyimpanan penuh / privat — permainan tetap jalan */ }
+  }
+
+  function render() {
+    const seen = new Set();
+    for (const t of game.tiles) {
+      seen.add(t.id);
+      let el = tileEls.get(t.id);
+      if (!el) {
+        el = document.createElement('div');
+        el.innerHTML = '<div class="tile-inner"></div>';
+        tileEls.set(t.id, el);
+        tilesEl.appendChild(el);
+      }
+      el.style.setProperty('--row', t.row);
+      el.style.setProperty('--col', t.col);
+      el.className = 'tile tile-v' + t.value
+        + (t.isNew ? ' is-new' : '')
+        + (t.merged ? ' is-merged' : '')
+        + (t.dead ? ' is-dead' : '');
+      el.firstChild.textContent = t.value;
+    }
+    for (const [id, el] of tileEls) {
+      if (!seen.has(id)) { el.remove(); tileEls.delete(id); }
+    }
+    scoreEl.textContent = game.score;
+    bestEl.textContent = game.best;
+    movesEl.textContent = game.moves;
+    btnUndo.disabled = !game.undoState;
+    overlayWin.classList.toggle('show', game.won && !game.keepPlaying);
+    if (game.won) winScoreEl.textContent = game.score;
+    overlayOver.classList.toggle('show', game.over);
+    if (game.over) {
+      overScoreEl.textContent = game.score;
+      overBestEl.textContent = game.best;
+    }
+  }
+
+  function doMove(dir) {
+    if (game.over || animating) return;
+    const moved = game.move(dir);
+    if (!moved) return;
+    animating = true;
+    if (game.score > game.best) game.best = game.score;
+    render();
+    setTimeout(() => {
+      game.finishMove();
+      if (game.score > game.best) game.best = game.score;
+      render();
+      save();
+      animating = false;
+    }, 130);
+  }
+
+  function newGame() {
+    game.newGame();
+    animating = false;
+    render();
+    save();
+  }
+
+  document.getElementById('btn-new').addEventListener('click', newGame);
+  btnUndo.addEventListener('click', () => {
+    if (game.undo()) { render(); save(); }
+  });
+  document.getElementById('btn-continue').addEventListener('click', () => {
+    game.keepPlaying = true;
+    game.won = false;
+    render(); save();
+  });
+  document.getElementById('btn-again-win').addEventListener('click', newGame);
+  document.getElementById('btn-again-over').addEventListener('click', newGame);
+
+  const KEYS = {
+    ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down',
+    a: 'left', d: 'right', w: 'up', s: 'down',
+    A: 'left', D: 'right', W: 'up', S: 'down',
+  };
+  document.addEventListener('keydown', (e) => {
+    const dir = KEYS[e.key];
+    if (!dir || e.repeat) return;
+    e.preventDefault();
+    doMove(dir);
+  });
+
+  // Geser (swipe) di layar sentuh.
+  const wrap = document.getElementById('board-wrap');
+  let sx = 0, sy = 0;
+  wrap.addEventListener('touchstart', (e) => {
+    const t = e.changedTouches[0];
+    sx = t.clientX; sy = t.clientY;
+  }, { passive: true });
+  wrap.addEventListener('touchend', (e) => {
+    const t = e.changedTouches[0];
+    const dx = t.clientX - sx, dy = t.clientY - sy;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return;
+    doMove(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'));
+  }, { passive: true });
+  wrap.addEventListener('touchmove', (e) => { e.preventDefault(); }, { passive: false });
+
+  // Tombol panah di layar.
+  document.getElementById('dpad-up').addEventListener('click', () => doMove('up'));
+  document.getElementById('dpad-down').addEventListener('click', () => doMove('down'));
+  document.getElementById('dpad-left').addEventListener('click', () => doMove('left'));
+  document.getElementById('dpad-right').addEventListener('click', () => doMove('right'));
+
+  load();
+  render();
+  save();
+
+  // Hook kecil buat pengujian otomatis (tidak memengaruhi permainan).
+  window.GAME2048 = {
+    game,
+    state: () => ({
+      values: game.values(), score: game.score, best: game.best,
+      moves: game.moves, won: game.won, over: game.over,
+    }),
+    move: doMove,
+    newGame,
+  };
+})();
+</script>
+</body>
+</html>
