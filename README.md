@@ -30,8 +30,10 @@ habis itu boleh lanjut main buat ngejar skor setinggi mungkin.
 ## Teknologi
 
 Satu file `index.html` (HTML + CSS + JavaScript murni), tanpa build step dan
-tanpa dependensi. Logika permainan terpisah dari tampilan sehingga bisa dites
-sendiri — 30 kasus logika (gabung, menang, kalah, urungkan) dites otomatis.
+tanpa dependensi. Font Poppins self-hosted (`assets/fonts/`, lisensi OFL).
+Desain monokrom hitam-putih, senada dengan Kalkulator KPR. Logika permainan
+terpisah dari tampilan sehingga bisa dites sendiri — 30 kasus logika (gabung,
+menang, kalah, urungkan) dites otomatis.
 
 ## File
 

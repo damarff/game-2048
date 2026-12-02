@@ -6,23 +6,27 @@
 <title>2048 — Game Angka</title>
 <meta name="description" content="Main 2048: gabungkan angka yang sama sampai mencapai 2048. Gratis, jalan di browser, tanpa instalasi.">
 <style>
+  @font-face{ font-family:"Poppins"; font-style:normal; font-weight:500; font-display:swap; src:url("assets/fonts/poppins-500.woff2") format("woff2"); }
+  @font-face{ font-family:"Poppins"; font-style:normal; font-weight:600; font-display:swap; src:url("assets/fonts/poppins-600.woff2") format("woff2"); }
+  @font-face{ font-family:"Poppins"; font-style:normal; font-weight:700; font-display:swap; src:url("assets/fonts/poppins-700.woff2") format("woff2"); }
+  @font-face{ font-family:"Poppins"; font-style:normal; font-weight:800; font-display:swap; src:url("assets/fonts/poppins-800.woff2") format("woff2"); }
   :root{
     --board: min(92vw, 480px);
     --gap: 12px;
     --tile: calc((var(--board) - 5 * var(--gap)) / 4);
-    --ink: #776e65;
-    --ink-soft: #8f7a66;
-    --board-bg: #bbada0;
-    --cell-bg: rgba(238, 228, 218, .35);
-    --btn: #8f7a66;
-    --btn-hover: #7c6a58;
+    --ink: #111111;
+    --ink-soft: #666666;
+    --board-bg: #111111;
+    --cell-bg: #262626;
+    --btn: #111111;
+    --btn-hover: #000000;
   }
   *{ box-sizing: border-box; margin: 0; padding: 0; }
   html{ -webkit-text-size-adjust: 100%; }
   body{
-    background: #faf8ef;
+    background: #ffffff;
     color: var(--ink);
-    font-family: "Helvetica Neue", Arial, sans-serif;
+    font-family: "Poppins", "Helvetica Neue", Arial, sans-serif;
     min-height: 100vh;
     display: flex;
     flex-direction: column;
@@ -32,36 +36,40 @@
   .wrap{ width: var(--board); max-width: 100%; }
 
   header{ display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+  .brand{ display: flex; align-items: center; gap: 12px; }
+  .mark{ flex: none; }
   h1{ font-size: 56px; font-weight: 800; line-height: 1; color: var(--ink); letter-spacing: -1px; }
   .tagline{ font-size: 15px; line-height: 1.35; color: var(--ink-soft); max-width: 220px; text-align: right; }
 
   .scores{ display: flex; gap: 8px; margin: 18px 0 12px; }
   .score-box{
-    flex: 1; background: var(--board-bg); border-radius: 6px;
-    padding: 8px 10px 9px; text-align: center; color: #fff;
+    flex: 1; background: #fff; border: 2px solid #111; border-radius: 999px;
+    padding: 8px 10px 9px; text-align: center; color: #111;
   }
-  .score-box .label{ font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: #eee4da; }
+  .score-box .label{ font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: #666; }
   .score-box .value{ font-size: 22px; font-weight: 800; line-height: 1.15; }
 
   .controls{ display: flex; gap: 8px; margin-bottom: 14px; }
   .btn{
-    appearance: none; border: 0; cursor: pointer;
-    background: var(--btn); color: #f9f6f2;
+    appearance: none; border: 2px solid #111; cursor: pointer;
+    background: var(--btn); color: #fff;
     font: inherit; font-weight: 700; font-size: 15px;
-    padding: 11px 18px; border-radius: 6px;
+    padding: 10px 18px; border-radius: 999px;
   }
   .btn:hover{ background: var(--btn-hover); }
-  .btn:disabled{ opacity: .45; cursor: default; }
+  .btn:disabled{ opacity: .4; cursor: default; }
   .btn:disabled:hover{ background: var(--btn); }
-  .btn.primary{ background: #6d5b4c; }
-  .btn.primary:hover{ background: #5d4e40; }
+  .btn.primary{ background: #111; }
+  .btn.primary:hover{ background: #000; }
+  .btn.secondary{ background: #fff; color: #111; }
+  .btn.secondary:hover{ background: #f2f2f2; }
   .controls .spacer{ flex: 1; }
 
   /* ---- papan ---- */
   .board-wrap{ position: relative; width: var(--board); height: var(--board); }
   .board{
     position: absolute; inset: 0;
-    background: var(--board-bg); border-radius: 8px;
+    background: var(--board-bg); border-radius: 12px;
     padding: var(--gap);
   }
   .grid{
@@ -81,32 +89,32 @@
   }
   .tile.is-dead{ z-index: 3; }
   .tile-inner{
-    width: 100%; height: 100%; border-radius: 6px;
+    width: 100%; height: 100%; border-radius: 8px;
     display: flex; align-items: center; justify-content: center;
     font-weight: 800; font-size: calc(var(--tile) * .44);
-    background: #eee4da; color: var(--ink);
+    background: #ffffff; color: var(--ink);
   }
   .tile.is-new .tile-inner{ animation: appear 160ms ease-in-out; }
   .tile.is-merged .tile-inner{ animation: pop 160ms ease-in-out; }
   @keyframes appear{ from{ transform: scale(0); } to{ transform: scale(1); } }
   @keyframes pop{ 0%{ transform: scale(0); } 60%{ transform: scale(1.12); } 100%{ transform: scale(1); } }
 
-  .tile-v4 .tile-inner{ background: #ede0c8; }
-  .tile-v8 .tile-inner{ background: #f2b179; color: #f9f6f2; }
-  .tile-v16 .tile-inner{ background: #f59563; color: #f9f6f2; }
-  .tile-v32 .tile-inner{ background: #f67c5f; color: #f9f6f2; }
-  .tile-v64 .tile-inner{ background: #f65e3b; color: #f9f6f2; }
-  .tile-v128 .tile-inner{ background: #edcf72; color: #f9f6f2; font-size: calc(var(--tile) * .36); }
-  .tile-v256 .tile-inner{ background: #edcc61; color: #f9f6f2; font-size: calc(var(--tile) * .36); }
-  .tile-v512 .tile-inner{ background: #edc850; color: #f9f6f2; font-size: calc(var(--tile) * .36); }
-  .tile-v1024 .tile-inner{ background: #edc53f; color: #f9f6f2; font-size: calc(var(--tile) * .3); }
-  .tile-v2048 .tile-inner{ background: #edc22e; color: #f9f6f2; font-size: calc(var(--tile) * .3); }
-  .tile-v4096 .tile-inner, .tile-v8192 .tile-inner{ background: #3c3a32; color: #f9f6f2; font-size: calc(var(--tile) * .3); }
+  .tile-v4 .tile-inner{ background: #f2f2f2; }
+  .tile-v8 .tile-inner{ background: #e4e4e4; }
+  .tile-v16 .tile-inner{ background: #d4d4d4; }
+  .tile-v32 .tile-inner{ background: #c2c2c2; }
+  .tile-v64 .tile-inner{ background: #a6a6a6; }
+  .tile-v128 .tile-inner{ background: #878787; color: #fff; font-size: calc(var(--tile) * .36); }
+  .tile-v256 .tile-inner{ background: #6b6b6b; color: #fff; font-size: calc(var(--tile) * .36); }
+  .tile-v512 .tile-inner{ background: #4f4f4f; color: #fff; font-size: calc(var(--tile) * .36); }
+  .tile-v1024 .tile-inner{ background: #333333; color: #fff; font-size: calc(var(--tile) * .3); }
+  .tile-v2048 .tile-inner{ background: #000000; color: #fff; font-size: calc(var(--tile) * .3); box-shadow: inset 0 0 0 3px #fff; }
+  .tile-v4096 .tile-inner, .tile-v8192 .tile-inner{ background: #000000; color: #fff; font-size: calc(var(--tile) * .3); box-shadow: inset 0 0 0 3px #fff; }
 
   /* ---- overlay menang / kalah ---- */
   .overlay{
     position: absolute; inset: 0; z-index: 10;
-    background: rgba(238, 228, 218, .72);
+    background: rgba(255, 255, 255, .88);
     border-radius: 8px;
     display: none; flex-direction: column;
     align-items: center; justify-content: center; gap: 10px;
@@ -126,11 +134,11 @@
   }
   .dpad button{
     appearance: none; border: 0; cursor: pointer;
-    background: var(--board-bg); color: #fff;
-    font-size: 22px; border-radius: 8px;
+    background: #111; color: #fff;
+    font-size: 22px; border-radius: 50%;
     display: flex; align-items: center; justify-content: center;
   }
-  .dpad button:active{ background: var(--ink-soft); }
+  .dpad button:active{ background: #000; }
   .dpad .up{ grid-column: 2; grid-row: 1; }
   .dpad .left{ grid-column: 1; grid-row: 2; }
   .dpad .down{ grid-column: 2; grid-row: 2; }
@@ -142,10 +150,10 @@
   .howto{ margin-top: 22px; font-size: 15px; line-height: 1.55; color: var(--ink-soft); }
   .howto strong{ color: var(--ink); }
   .howto kbd{
-    background: #eee4da; border: 1px solid #d8cbb8; border-bottom-width: 2px;
+    background: #fff; border: 1px solid #111; border-bottom-width: 2px;
     border-radius: 4px; padding: 1px 6px; font: inherit; font-size: 13px; font-weight: 700;
   }
-  footer{ margin-top: 26px; font-size: 13px; color: #b3a893; text-align: center; }
+  footer{ margin-top: 26px; font-size: 13px; color: #999; text-align: center; }
   footer a{ color: var(--ink-soft); }
 
   @media (max-width: 480px){
@@ -161,7 +169,16 @@
 <body>
 <div class="wrap">
   <header>
-    <h1>2048</h1>
+    <div class="brand">
+      <svg class="mark" width="60" height="60" viewBox="0 0 60 60" fill="none" aria-hidden="true">
+        <rect x="3" y="3" width="25" height="25" rx="5" stroke="#111" stroke-width="3"/>
+        <rect x="32" y="3" width="25" height="25" rx="5" fill="#111"/>
+        <text x="44.5" y="22" text-anchor="middle" font-family="Poppins, Arial, sans-serif" font-size="16" font-weight="800" fill="#fff">2</text>
+        <rect x="3" y="32" width="25" height="25" rx="5" stroke="#111" stroke-width="3"/>
+        <rect x="32" y="32" width="25" height="25" rx="5" stroke="#111" stroke-width="3"/>
+      </svg>
+      <h1>2048</h1>
+    </div>
     <p class="tagline">Gabungkan angka yang sama, capai <strong>2048</strong>!</p>
   </header>
 
@@ -174,7 +191,7 @@
   <div class="controls">
     <button class="btn primary" id="btn-new" type="button">Permainan baru</button>
     <span class="spacer"></span>
-    <button class="btn" id="btn-undo" type="button" disabled>Urungkan</button>
+    <button class="btn secondary" id="btn-undo" type="button" disabled>Urungkan</button>
   </div>
 
   <div class="board-wrap" id="board-wrap">
@@ -187,7 +204,7 @@
       <p>Kamu mencapai <strong>2048</strong>. Skor: <strong id="win-score">0</strong></p>
       <div class="row">
         <button class="btn primary" id="btn-continue" type="button">Lanjut main</button>
-        <button class="btn" id="btn-again-win" type="button">Main lagi</button>
+        <button class="btn secondary" id="btn-again-win" type="button">Main lagi</button>
       </div>
     </div>
     <div class="overlay" id="overlay-over" role="dialog" aria-label="Game over">
