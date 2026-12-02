@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>2048 — Game Angka</title>
-<meta name="description" content="Main 2048: gabungkan angka yang sama sampai mencapai 2048. Gratis, jalan di browser, tanpa instalasi.">
+<title>2048 — Number Game</title>
+<meta name="description" content="Play 2048: merge matching numbers until you reach 2048. Free, runs in your browser, no installation.">
 <style>
   @font-face{ font-family:"Poppins"; font-style:normal; font-weight:500; font-display:swap; src:url("assets/fonts/poppins-500.woff2") format("woff2"); }
   @font-face{ font-family:"Poppins"; font-style:normal; font-weight:600; font-display:swap; src:url("assets/fonts/poppins-600.woff2") format("woff2"); }
@@ -34,6 +34,15 @@
     padding: 24px 12px 40px;
   }
   .wrap{ width: var(--board); max-width: 100%; }
+  .topbar{ display: flex; justify-content: flex-end; margin-bottom: 12px; }
+  .lang-switch{ display: inline-flex; gap: 6px; }
+  .lang-btn{
+    appearance: none; border: 2px solid #111; cursor: pointer;
+    background: #fff; color: #111;
+    font: inherit; font-weight: 700; font-size: 13px;
+    padding: 6px 13px; border-radius: 999px;
+  }
+  .lang-btn[aria-pressed="true"]{ background: #111; color: #fff; }
 
   header{ display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
   .brand{ display: flex; align-items: center; gap: 12px; }
@@ -168,6 +177,12 @@
 </head>
 <body>
 <div class="wrap">
+  <div class="topbar">
+    <div class="lang-switch" role="group" aria-label="Language / Bahasa">
+      <button type="button" class="lang-btn" data-lang="en" aria-pressed="true">EN</button>
+      <button type="button" class="lang-btn" data-lang="id" aria-pressed="false">ID</button>
+    </div>
+  </div>
   <header>
     <div class="brand">
       <svg class="mark" width="60" height="60" viewBox="0 0 60 60" fill="none" aria-hidden="true">
@@ -179,19 +194,19 @@
       </svg>
       <h1>2048</h1>
     </div>
-    <p class="tagline">Gabungkan angka yang sama, capai <strong>2048</strong>!</p>
+    <p class="tagline" data-i18n-html="tagline">Merge matching numbers, reach <strong>2048</strong>!</p>
   </header>
 
   <div class="scores">
-    <div class="score-box"><div class="label">Skor</div><div class="value" id="score">0</div></div>
-    <div class="score-box"><div class="label">Terbaik</div><div class="value" id="best">0</div></div>
-    <div class="score-box"><div class="label">Langkah</div><div class="value" id="moves">0</div></div>
+    <div class="score-box"><div class="label" data-i18n="score">SCORE</div><div class="value" id="score">0</div></div>
+    <div class="score-box"><div class="label" data-i18n="best">BEST</div><div class="value" id="best">0</div></div>
+    <div class="score-box"><div class="label" data-i18n="moves">MOVES</div><div class="value" id="moves">0</div></div>
   </div>
 
   <div class="controls">
-    <button class="btn primary" id="btn-new" type="button">Permainan baru</button>
+    <button class="btn primary" id="btn-new" type="button" data-i18n="btn_new">New game</button>
     <span class="spacer"></span>
-    <button class="btn secondary" id="btn-undo" type="button" disabled>Urungkan</button>
+    <button class="btn secondary" id="btn-undo" type="button" disabled data-i18n="btn_undo">Undo</button>
   </div>
 
   <div class="board-wrap" id="board-wrap">
@@ -199,40 +214,37 @@
       <div class="grid" id="grid" aria-hidden="true"></div>
       <div class="tiles" id="tiles"></div>
     </div>
-    <div class="overlay" id="overlay-win" role="dialog" aria-label="Menang">
-      <h2>Menang!</h2>
-      <p>Kamu mencapai <strong>2048</strong>. Skor: <strong id="win-score">0</strong></p>
+    <div class="overlay" id="overlay-win" role="dialog" aria-label="You win" data-i18n-aria="win_aria">
+      <h2 data-i18n="win_h">You win!</h2>
+      <p><span data-i18n="win_p1">You reached</span> <strong>2048</strong>. <span data-i18n="final_score">Score:</span> <strong id="win-score">0</strong></p>
       <div class="row">
-        <button class="btn primary" id="btn-continue" type="button">Lanjut main</button>
-        <button class="btn secondary" id="btn-again-win" type="button">Main lagi</button>
+        <button class="btn primary" id="btn-continue" type="button" data-i18n="btn_continue">Keep playing</button>
+        <button class="btn secondary" id="btn-again-win" type="button" data-i18n="btn_again">Play again</button>
       </div>
     </div>
     <div class="overlay" id="overlay-over" role="dialog" aria-label="Game over">
       <h2>Game Over</h2>
-      <p>Tidak ada langkah lagi. Skor: <strong id="over-score">0</strong> · Terbaik: <strong id="over-best">0</strong></p>
+      <p><span data-i18n="over_p">No more moves left.</span> <span data-i18n="final_score">Score:</span> <strong id="over-score">0</strong> · <span data-i18n="best_label">Best:</span> <strong id="over-best">0</strong></p>
       <div class="row">
-        <button class="btn primary" id="btn-again-over" type="button">Main lagi</button>
+        <button class="btn primary" id="btn-again-over" type="button" data-i18n="btn_again">Play again</button>
       </div>
     </div>
   </div>
 
-  <div class="dpad" aria-label="Tombol arah">
-    <button class="up" id="dpad-up" type="button" aria-label="Atas">&#9650;</button>
-    <button class="left" id="dpad-left" type="button" aria-label="Kiri">&#9664;</button>
-    <button class="down" id="dpad-down" type="button" aria-label="Bawah">&#9660;</button>
-    <button class="right" id="dpad-right" type="button" aria-label="Kanan">&#9654;</button>
+  <div class="dpad" aria-label="Direction buttons" data-i18n-aria="dpad_aria">
+    <button class="up" id="dpad-up" type="button" aria-label="Up" data-i18n-aria="up">&#9650;</button>
+    <button class="left" id="dpad-left" type="button" aria-label="Left" data-i18n-aria="left">&#9664;</button>
+    <button class="down" id="dpad-down" type="button" aria-label="Down" data-i18n-aria="down">&#9660;</button>
+    <button class="right" id="dpad-right" type="button" aria-label="Right" data-i18n-aria="right">&#9654;</button>
   </div>
 
   <div class="howto">
-    <p><strong>Cara main:</strong> geser papan ke satu arah — semua angka bergerak
-    ke arah itu. Dua angka yang sama akan bergabung jadi satu. Tiap gabungan
-    menambah skor. Kalau papan penuh dan tidak ada lagi yang bisa digabung,
-    permainan selesai.</p>
-    <p style="margin-top:8px">Keyboard: <kbd>&larr;</kbd> <kbd>&uarr;</kbd> <kbd>&darr;</kbd> <kbd>&rarr;</kbd>
-    atau <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> &middot; HP: geser layar atau pakai tombol panah di atas.</p>
+    <p><strong data-i18n="howto_h">How to play:</strong> <span data-i18n="howto_p">slide the board in one direction — every tile moves that way. Two matching numbers merge into one. Each merge adds to your score. When the board is full and nothing can merge, the game ends.</span></p>
+    <p style="margin-top:8px"><span data-i18n="kb_label">Keyboard:</span> <kbd>&larr;</kbd> <kbd>&uarr;</kbd> <kbd>&darr;</kbd> <kbd>&rarr;</kbd>
+    <span data-i18n="kb_or">or</span> <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> &middot; <span data-i18n="phone_label">Phone:</span> <span data-i18n="phone_p">swipe the screen or use the arrow buttons above.</span></p>
   </div>
 
-  <footer>Dibuat oleh Damar &middot; <a href="https://damarff.github.io/">damarff.github.io</a></footer>
+  <footer><span data-i18n="footer">Made by Damar</span> &middot; <a href="https://damarff.github.io/">damarff.github.io</a></footer>
 </div>
 
 <script id="game-logic">
@@ -595,6 +607,97 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { createGa
     move: doMove,
     newGame,
   };
+})();
+</script>
+
+<script>
+/* Bahasa (EN default, ID opsional; pilihan tersimpan, ikut ke semua halaman situs) */
+(function () {
+  var STRINGS = {
+  "en": {
+    "doc_title": "2048 — Number Game",
+    "meta_desc": "Play 2048: merge matching numbers until you reach 2048. Free, runs in your browser, no installation.",
+    "tagline": "Merge matching numbers, reach <strong>2048</strong>!",
+    "score": "SCORE",
+    "best": "BEST",
+    "moves": "MOVES",
+    "btn_new": "New game",
+    "btn_undo": "Undo",
+    "win_h": "You win!",
+    "win_p1": "You reached",
+    "final_score": "Score:",
+    "win_aria": "You win",
+    "btn_continue": "Keep playing",
+    "btn_again": "Play again",
+    "over_p": "No more moves left.",
+    "best_label": "Best:",
+    "dpad_aria": "Direction buttons",
+    "up": "Up",
+    "down": "Down",
+    "left": "Left",
+    "right": "Right",
+    "howto_h": "How to play:",
+    "howto_p": "slide the board in one direction — every tile moves that way. Two matching numbers merge into one. Each merge adds to your score. When the board is full and nothing can merge, the game ends.",
+    "kb_label": "Keyboard:",
+    "kb_or": "or",
+    "phone_label": "Phone:",
+    "phone_p": "swipe the screen or use the arrow buttons above.",
+    "footer": "Made by Damar"
+  },
+  "id": {
+    "doc_title": "2048 — Game Angka",
+    "meta_desc": "Main 2048: gabungkan angka yang sama sampai mencapai 2048. Gratis, jalan di browser, tanpa instalasi.",
+    "tagline": "Gabungkan angka yang sama, capai <strong>2048</strong>!",
+    "score": "SKOR",
+    "best": "TERBAIK",
+    "moves": "LANGKAH",
+    "btn_new": "Permainan baru",
+    "btn_undo": "Urungkan",
+    "win_h": "Menang!",
+    "win_p1": "Kamu mencapai",
+    "final_score": "Skor:",
+    "win_aria": "Menang",
+    "btn_continue": "Lanjut main",
+    "btn_again": "Main lagi",
+    "over_p": "Tidak ada langkah lagi.",
+    "best_label": "Terbaik:",
+    "dpad_aria": "Tombol arah",
+    "up": "Atas",
+    "down": "Bawah",
+    "left": "Kiri",
+    "right": "Kanan",
+    "howto_h": "Cara main:",
+    "howto_p": "geser papan ke satu arah — semua angka bergerak ke arah itu. Dua angka yang sama akan bergabung jadi satu. Tiap gabungan menambah skor. Kalau papan penuh dan tidak ada lagi yang bisa digabung, permainan selesai.",
+    "kb_label": "Keyboard:",
+    "kb_or": "atau",
+    "phone_label": "HP:",
+    "phone_p": "geser layar atau pakai tombol panah di atas.",
+    "footer": "Dibuat oleh Damar"
+  }
+};
+  var KEY = "lang";
+  function getLang() {
+    try { var p = new URLSearchParams(location.search).get("lang"); if (p === "en" || p === "id") return p; } catch (e) {}
+    try { var s = localStorage.getItem(KEY); if (s === "en" || s === "id") return s; } catch (e) {}
+    return "en";
+  }
+  function applyLang(l, save) {
+    var lang = l === "id" ? "id" : "en";
+    var t = STRINGS[lang];
+    document.documentElement.lang = lang;
+    document.title = t.doc_title;
+    var md = document.querySelector('meta[name="description"]');
+    if (md) md.setAttribute("content", t.meta_desc);
+    document.querySelectorAll("[data-i18n]").forEach(function (el) { var v = t[el.getAttribute("data-i18n")]; if (v !== undefined) el.textContent = v; });
+    document.querySelectorAll("[data-i18n-html]").forEach(function (el) { var v = t[el.getAttribute("data-i18n-html")]; if (v !== undefined) el.innerHTML = v; });
+    document.querySelectorAll("[data-i18n-aria]").forEach(function (el) { var v = t[el.getAttribute("data-i18n-aria")]; if (v !== undefined) el.setAttribute("aria-label", v); });
+    document.querySelectorAll(".lang-btn").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-lang") === lang)); });
+    if (save) { try { localStorage.setItem(KEY, lang); } catch (e) {} }
+  }
+  document.querySelectorAll(".lang-btn").forEach(function (b) {
+    b.addEventListener("click", function () { applyLang(b.getAttribute("data-lang"), true); });
+  });
+  applyLang(getLang(), true);
 })();
 </script>
 </body>
